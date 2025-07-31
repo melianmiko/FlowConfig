@@ -1,4 +1,4 @@
-import { createModal, showToast } from "@zosx/interaction";
+import { createModal, MODAL_CONFIRM, showToast } from "@zosx/interaction";
 import { replace } from "@zosx/router";
 import { osImport } from "@zosx/utils";
 import { getText as t } from "@zosx/i18n";
@@ -7,28 +7,36 @@ import { ListItem, ListView, SectionHeaderComponent } from "mzfw/device/UiListVi
 import { Component } from "mzfw/device/UiComponent";
 import { ICON_SIZE } from "mzfw/device/UiProperties";
 import { ScreenBoard } from "mzfw/device/ScreenBoard";
-import { UNSUPPORTED_REGIONS, VERSION } from "./src/constants";
-import { FlowConfigWithPatcher } from "./src/types";
-import { detectFlow } from "./src/detectFlow";
-import { KNOWN_LANGUAGES } from "./src/languages";
+import { UNSUPPORTED_REGIONS } from "./lib/constants";
+import { FlowConfig } from "./lib/FlowConfig";
+import { KNOWN_LANGUAGES } from "./lib/languages";
 
 class RootPage extends ListView<{}> {
-  private flowInstance: FlowConfigWithPatcher = detectFlow();
-
-  private buildNotFound(): (Component<any> | null)[] {
-    return [
-      new ListItem({
-        title: 'Zepp Flow installation not found',
-        description: 'Please, install actual Zepp Flow version to use this tool',
-      })
-    ]
-  }
+  private configInstance = new FlowConfig();
 
   protected applyLanguage(code: string) {
-    const ret = this.flowInstance.patcher.setConfig(
-      code,
-    );
+    const ret = this.configInstance.setConfig(code);
 
+    if(!ret || !this.configInstance.localeCopySuitable()) {
+      return this.onApplyComplete(ret);
+    }
+
+    createModal({
+      content: 'Did you want to also apply UI translations?',
+      show: true,
+      onClick: ({ type }) => {
+        if(type == MODAL_CONFIRM) {
+          const ret = this.configInstance.setupLocaleCopy();
+
+          this.onApplyComplete(ret);
+        } else {
+          this.onApplyComplete(true);
+        }
+      },
+    });
+  }
+
+  protected onApplyComplete(ret: boolean) {
     createModal({
       content: ret ? 'Success, reboot device' : 'Something went wrong, check logs',
       show: true,
@@ -85,42 +93,57 @@ class RootPage extends ListView<{}> {
   }
 
   protected build(): (Component<any> | null)[] {
-    if(!this.flowInstance) {
-      return this.buildNotFound();
-    }
-
-    let version = 'unknown';
-
-    if(this.flowInstance.version) {
-      version = `v${this.flowInstance.version}`;
-    }
+    const isDetected = this.configInstance.detectFlow();
 
     return [
+      new SectionHeaderComponent("Compatibility checks"),
+
       new ListItem({
-        title: `Zepp Flow (${version}) detected`,
-        description: `ZeppConfig ${VERSION}\nCurrent langauge: ${this.flowInstance.language}`
+        title: `FlowConfig ${BUNDLE?.APP_VERSION ?? 'unknown'}`,
+        titleColor: 0x55FF55,
       }),
+
+      new ListItem(isDetected ? {
+        title: `Zepp Flow ${this.configInstance.version ?? 'unknown'}`,
+        description: `Current language: ${this.configInstance.language}`,
+        titleColor: 0x33FF33,
+      } : {
+        title: 'Zepp Flow not found',
+        description: 'Make sure that Flow is installed',
+        titleColor: 0xFF9900,
+      }),
+
       this.getAccountRegionStatus(),
-      new SectionHeaderComponent('Change language'),
-      new ListItem({
-        icon: '',
-        title: `Custom language`,
-        description: `Enter language code in ISO 639-1 format, for example, "ru-RU"`,
-        onClick: () => {
-          this.showKeyboard();
-        }
-      }),
-      ...KNOWN_LANGUAGES.map(
+
+      ...(isDetected ? [
+        new SectionHeaderComponent("Apply language"),
+          new ListItem({
+            icon: '',
+            title: `Custom language`,
+            description: `Enter language code in ISO 639-1 format, for example, "ru-RU"`,
+            onClick: () => {
+              this.showKeyboard();
+            }
+          }),
+      ] : []),
+    ];
+  }
+
+  protected buildMore(page: number): Promise<Component<any>[]> {
+    const pageSize = 10;
+
+    return Promise.resolve(
+      KNOWN_LANGUAGES.slice(page * pageSize, (page + 1) * pageSize).map(
         ({ code, name }) => new ListItem({
           title: name,
           description: code,
-          icon: `/mzfw/${ICON_SIZE}/${String(this.flowInstance.language == code)}.png`,
+          icon: `/mzfw/${ICON_SIZE}/${String(this.configInstance.language == code)}.png`,
           onClick: () => {
             this.applyLanguage(code);
           },
         })
-      ),
-    ];
+      )
+    );
   }
 }
 
