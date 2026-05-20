@@ -1,6 +1,6 @@
 import { Path } from "mzfw/device/Path";
 
-export const VERSION = "1.0.1"
+export const VERSION = "1.3.0"
 export const UNSUPPORTED_REGIONS: string[] = ["RU", "UA"];
 
 export const FLOW_APP_IDS = [
@@ -18,4 +18,12 @@ export const FLOW_APP_IDS = [
   "00106C54",
   // Active 2 (Square) edition (1.8-2.0)
   "00107609",
+  // T-Rex Ultra 2 / 3 Pro edition (2.1+)
+  "0010953E",
+  // Cheetah 2 Pro edition (2.2+)
+  "0010CDAA",
+  // Active 3 Premium edition(2.2+)
+  "0010CDC3",
+  // Active Max edition (2.2+)
+  "0010B4A4",
 ]

@@ -9,7 +9,7 @@
         "description": "",
         "version": {
             "code": 1,
-            "name": "1.1.0"
+            "name": "1.3.0"
         }
     },
     "defaultLanguage": "en-US",
@@ -30,26 +30,28 @@
             "targetZeppOS": "3.0.0",
             "designWidth": 480,
             "platforms": [
-                "active",
                 "active_edge",
+                "active",
                 "active_2",
                 "balance",
-                "bip5",
                 "bip6",
                 "bip5unity",
                 "trex_ultra",
+                "trex_ultra_2",
                 "cheetah",
                 "cheetah_pro",
                 "cheetah_square",
-                "gtr4",
-                "gtr4le",
-                "gts4",
-                "gts4mini",
                 "falcon",
                 "trex2",
                 "trex3",
                 "balance2",
-                "active_2_square"
+                "balance2_xt",
+                "active_2_square",
+                "trex3pro48",
+                "trex3pro44",
+                "active_max",
+                "active_3",
+                "cheetah2_pro"
             ],
             "module": {
                 "page": {
